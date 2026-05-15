@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1D9E75">
+<title>Cotizador de Globos</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#ffffff;--bg2:#f5f5f5;--bg3:#ebebeb;
+    --text:#111111;--text2:#555555;--text3:#888888;
+    --border:#e0e0e0;--border2:#cccccc;
+    --green:#1D9E75;--green2:#0F6E56;
+    --radius:10px;--radius-lg:14px;
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      --bg:#1a1a1a;--bg2:#242424;--bg3:#2e2e2e;
+      --text:#f0f0f0;--text2:#aaaaaa;--text3:#777777;
+      --border:#333333;--border2:#444444;
+    }
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg3);color:var(--text);min-height:100vh;padding-bottom:2rem}
+  .app{max-width:600px;margin:0 auto;padding:0 0 2rem}
+  header{background:var(--green);color:white;padding:1.2rem 1rem 1rem;position:sticky;top:0;z-index:10}
+  header h1{font-size:18px;font-weight:600;display:flex;align-items:center;gap:8px}
+  header p{font-size:12px;opacity:.85;margin-top:2px}
+  .tabs{display:flex;background:rgba(0,0,0,.2);border-radius:8px;padding:3px;margin-top:10px}
+  .tab{flex:1;padding:7px 8px;font-size:13px;border:none;background:transparent;color:rgba(255,255,255,.7);cursor:pointer;border-radius:6px;font-weight:500}
+  .tab.active{background:white;color:var(--green)}
+  .content{padding:1rem}
+  .card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem;margin-bottom:.75rem}
+  .card-header{display:flex;align-items:center;gap:8px;margin-bottom:.75rem}
+  .card-icon{font-size:18px}
+  .card-title{font-size:15px;font-weight:600;color:var(--text)}
+  .field{display:flex;flex-direction:column;gap:4px;margin-bottom:.6rem}
+  .field label{font-size:12px;color:var(--text2);font-weight:500}
+  .field input,.field select,.field textarea{
+    font-size:15px;padding:10px 12px;border-radius:var(--radius);
+    border:1px solid var(--border2);background:var(--bg2);color:var(--text);width:100%;
+    -webkit-appearance:none;appearance:none
+  }
+  .field textarea{resize:vertical;min-height:64px}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--green)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row-item{display:flex;gap:8px;align-items:flex-end;margin-bottom:8px}
+  .row-item .field{flex:1;margin-bottom:0}
+  .btn-remove{width:38px;height:40px;border-radius:var(--radius);border:1px solid var(--border2);background:transparent;color:var(--text3);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .btn-add{width:100%;padding:9px;font-size:14px;border-radius:var(--radius);border:1.5px dashed var(--border2);background:transparent;color:var(--text2);cursor:pointer;margin-top:4px}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:6px 0}
+  .toggle-label{font-size:14px;color:var(--text2)}
+  .toggle{position:relative;width:44px;height:24px;flex-shrink:0}
+  .toggle input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:var(--border2);border-radius:24px;cursor:pointer;transition:background .2s}
+  .slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:white;border-radius:50%;transition:transform .2s}
+  .toggle input:checked+.slider{background:var(--green)}
+  .toggle input:checked+.slider:before{transform:translateX(20px)}
+  .sub-field{margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+  .divider{height:1px;background:var(--border);margin:10px 0}
+  .btn-calc{width:100%;padding:14px;font-size:16px;font-weight:600;border-radius:var(--radius);border:none;background:var(--green);color:white;cursor:pointer;margin-bottom:8px}
+  .btn-calc:active{background:var(--green2)}
+  .btn-sec{width:100%;padding:11px;font-size:14px;border-radius:var(--radius);border:1px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;margin-bottom:8px}
+  .nota{font-size:12px;color:var(--text3);font-style:italic;margin-top:4px}
+  .resumen-card{background:var(--bg2);border-radius:var(--radius-lg);border:1px solid var(--border);padding:1rem;margin-bottom:.75rem}
+  .res-row{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;color:var(--text2)}
+  .res-row span:last-child{color:var(--text);font-weight:500}
+  .res-divider{height:1px;background:var(--border);margin:8px 0}
+  .res-total{display:flex;justify-content:space-between;font-size:18px;font-weight:700;color:var(--text);padding-top:8px}
+  .res-total span:last-child{color:var(--green)}
+  .res-cliente{margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+  .res-nombre{font-size:16px;font-weight:600}
+  .res-meta{font-size:12px;color:var(--text2);margin-top:3px}
+  .saved-item{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem;margin-bottom:.75rem}
+  .saved-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+  .saved-nombre{font-size:15px;font-weight:600}
+  .saved-meta{font-size:12px;color:var(--text2);margin-top:2px}
+  .saved-total{font-size:20px;font-weight:700;color:var(--green);white-space:nowrap;margin-left:8px}
+  .saved-desglose{font-size:12px;color:var(--text3);line-height:1.8;margin-bottom:10px}
+  .saved-actions{display:flex;gap:8px}
+  .saved-btn{flex:1;padding:8px;font-size:13px;border-radius:var(--radius);border:1px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;font-weight:500}
+  .saved-btn.danger{border-color:#ffcccc;color:#cc3333}
+  .empty{text-align:center;padding:3rem 1rem;color:var(--text3)}
+  .empty-icon{font-size:48px;margin-bottom:12px}
+  .badge{display:inline-block;background:white;color:var(--green);border-radius:99px;font-size:11px;font-weight:700;padding:1px 7px;margin-left:6px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🎈 Cotizador de montajes</h1>
+    <p>Decoraciones con globos · Morelia</p>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('nueva')">✦ Nueva cotización</button>
+      <button class="tab" onclick="showTab('historial')">📋 Historial<span class="badge" id="badgeCount">0</span></button>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <div id="tabNueva">
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">👤</span><span class="card-title">Datos del cliente</span></div>
+        <div class="field"><label>Nombre del cliente</label><input type="text" id="nombreCliente" placeholder="Ej: María González" autocomplete="name"></div>
+        <div class="grid2">
+          <div class="field"><label>Fecha del evento</label><input type="date" id="fechaEvento"></div>
+          <div class="field"><label>Tipo de evento</label>
+            <select id="tipoEvento">
+              <option value="">— Selecciona —</option>
+              <option>XV años</option><option>Boda</option><option>Bautizo</option>
+              <option>Cumpleaños</option><option>Baby shower</option><option>Graduación</option><option>Otro</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label>Notas del evento</label><textarea id="notasEvento" placeholder="Ej: Colores rosa y dorado, jardín exterior..."></textarea></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🎀</span><span class="card-title">Tipo de decoración</span></div>
+        <div class="grid2">
+          <div class="field"><label>Tipo de montaje</label>
+            <select id="tipoMontaje">
+              <option value="">— Selecciona —</option>
+              <option value="mampara">Mampara</option>
+              <option value="aro">Aro</option>
+              <option value="guirnalda">Guirnalda</option>
+              <option value="combo">Combo (varios)</option>
+            </select>
+          </div>
+          <div class="field"><label>Costo base ($)</label><input type="number" id="costoTipo" placeholder="0.00" min="0" step="0.01" inputmode="decimal"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🟡</span><span class="card-title">Globos de látex</span></div>
+        <div class="grid2">
+          <div class="field"><label>Número de colores</label><input type="number" id="numColores" placeholder="2" min="1" step="1" inputmode="numeric"></div>
+          <div class="field"><label>Costo por bolsa ($)</label><input type="number" id="costoPorColor" placeholder="0.00" min="0" step="0.01" inputmode="decimal"></div>
+        </div>
+        <p class="nota">Total = número de colores × costo por bolsa</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🔵</span><span class="card-title">Globos de 18"</span></div>
+        <div class="grid2">
+          <div class="field"><label>Cantidad de globos 18"</label><input type="number" id="cant18" placeholder="0" min="0" step="1" inputmode="numeric"></div>
+          <div class="field"><label>Costo por pieza ($)</label><input type="number" id="costo18" placeholder="0.00" min="0" step="0.01" inputmode="decimal"></div>
+        </div>
+        <p class="nota">Total = cantidad × costo unitario</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">⭐</span><span class="card-title">Piezas de globo foil</span></div>
+        <div id="foilList"></div>
+        <button class="btn-add" onclick="agregar('foil')">+ Agregar pieza foil</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🛠️</span><span class="card-title">Accesorios y materiales</span></div>
+
+        <div class="toggle-row">
+          <span class="toggle-label">✨ Abrillantador</span>
+          <label class="toggle"><input type="checkbox" id="togAb" onchange="tog('ab')"><span class="slider"></span></label>
+        </div>
+        <div id="subAb" style="display:none" class="sub-field">
+          <div class="field"><label>Costo ($)</label><input type="number" id="costoAb" placeholder="0.00" min="0" step="0.01" inputmode="decimal"></div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="toggle-row">
+          <span class="toggle-label">🧵 Tela decorativa</span>
+          <label class="toggle"><input type="checkbox" id="togTela" onchange="tog('tela')"><span class="slider"></span></label>
+        </div>
+        <div id="subTela" style="display:none" class="sub-field">
+          <div class="field"><label>Costo ($)</label><input type="number" id="costoTela" placeholder="0.00" min="0" step="0.01" inputmode="decimal"></div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="toggle-row">
+          <span class="toggle-label">🎂 Cilindro para pastel</span>
+          <label class="toggle"><input type="checkbox" id="togCil" onchange="tog('cil')"><span class="slider"></span></label>
+        </div>
+        <div id="subCil" style="display:none" class="sub-field">
+          <div class="grid2">
+            <div class="field"><label>Cantidad</label><input type="number" id="cantCil" placeholder="1" min="1" step="1" inputmode="numeric"></div>
+            <div class="field"><label>Costo unit. ($)</label><input type="number" id="costoCil" placeholder="0.00" min="0" step="0.01" inputmode="decimal"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🔤</span><span class="card-title">Letrero</span></div>
+        <div class="toggle-row">
+          <span class="toggle-label">Incluir letrero</span>
+          <label class="toggle"><input type="checkbox" id="togLet" onchange="tog('let')"><span class="slider"></span></label>
+        </div>
+        <div id="subLet" style="display:none" class="sub-field">
+          <div class="grid2">
+            <div class="field"><label>Tipo</label>
+              <select id="tipoLetrero"><option value="MDF">MDF</option><option value="LED">LED</option></select>
+            </div>
+            <div class="field"><label>Costo ($)</label><input type="number" id="costoLet" placeholder="0.00" min="0" step="0.01" inputmode="decimal"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🔷</span><span class="card-title">Decoraciones en coroplast</span></div>
+        <div id="coroplastList"></div>
+        <button class="btn-add" onclick="agregar('coroplast')">+ Agregar pieza coroplast</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">📦</span><span class="card-title">Accesorios extra</span></div>
+        <div id="extrasList"></div>
+        <button class="btn-add" onclick="agregar('extra')">+ Agregar accesorio</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">💼</span><span class="card-title">Costos operativos y ganancia</span></div>
+        <div class="grid2">
+          <div class="field"><label>Salario / mano de obra ($)</label><input type="number" id="salario" placeholder="0.00" min="0" step="0.01" inputmode="decimal"></div>
+          <div class="field"><label>Gasolina / transporte ($)</label><input type="number" id="gasolina" placeholder="0.00" min="0" step="0.01" inputmode="decimal"></div>
+          <div class="field"><label>% de ganancia</label><input type="number" id="pctGanancia" placeholder="30" min="0" max="500" step="1" inputmode="numeric"></div>
+          <div class="field"><label>Otros costos fijos ($)</label><input type="number" id="otrosCostos" placeholder="0.00" min="0" step="0.01" inputmode="decimal"></div>
+        </div>
+      </div>
+
+      <button class="btn-calc" onclick="calcular()">🧮 Calcular cotización</button>
+      <button class="btn-sec" onclick="resetear()">↺ Limpiar formulario</button>
+
+      <div id="resumenDiv" style="display:none">
+        <div class="card-header" style="margin-bottom:.5rem;padding-top:.25rem">
+          <span class="card-icon">🧾</span><span class="card-title">Resumen de cotización</span>
+        </div>
+        <div class="resumen-card">
+          <div class="res-cliente" id="resCliente"></div>
+          <div id="resDesglose"></div>
+          <div class="res-total"><span>Total a cobrar</span><span id="resTotal">$0.00</span></div>
+        </div>
+        <button class="btn-calc" onclick="guardar()">💾 Guardar cotización</button>
+        <button class="btn-sec" onclick="resetear()">+ Nueva cotización</button>
+      </div>
+
+    </div>
+
+    <div id="tabHistorial" style="display:none">
+      <div id="historialContent"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+var foilItems=[],coroplastItems=[],extraItems=[],cotizaciones=[],currentResult=null;
+
+function showTab(t){
+  document.querySelectorAll('.tab').forEach(function(b,i){b.classList.toggle('active',i===(t==='nueva'?0:1));});
+  document.getElementById('tabNueva').style.display=t==='nueva'?'block':'none';
+  document.getElementById('tabHistorial').style.display=t==='historial'?'block':'none';
+  if(t==='historial') renderHistorial();
+}
+
+function v(id){return parseFloat(document.getElementById(id)&&document.getElementById(id).value)||0;}
+function s(id){return (document.getElementById(id)&&document.getElementById(id).value)||'';}
+function chk(id){return document.getElementById(id)&&document.getElementById(id).checked;}
+
+function tog(tipo){
+  var map={ab:'subAb',tela:'subTela',cil:'subCil',let:'subLet'};
+  var togMap={ab:'togAb',tela:'togTela',cil:'togCil',let:'togLet'};
+  document.getElementById(map[tipo]).style.display=chk(togMap[tipo])?'block':'none';
+}
+
+function agregar(tipo){
+  var id=Date.now();
+  var d=document.createElement('div');
+  d.className='row-item'; d.id=tipo+'_'+id;
+  if(tipo==='foil'||tipo==='coroplast'){
+    var ph=tipo==='foil'?'Ej: Estrella dorada':'Ej: Figura corazón';
+    d.innerHTML='<div class="field"><label>Descripción</label><input type="text" id="'+tipo+'Nom_'+id+'" placeholder="'+ph+'"></div><div class="field" style="max-width:72px"><label>Cant.</label><input type="number" id="'+tipo+'Cant_'+id+'" placeholder="1" min="1" step="1" inputmode="numeric"></div><div class="field"><label>Costo u. ($)</label><input type="number" id="'+tipo+'Costo_'+id+'" placeholder="0.00" min="0" step="0.01" inputmode="decimal"></div><button class="btn-remove" onclick="remover(\''+tipo+'\',\''+id+'\')">✕</button>';
+    if(tipo==='foil') foilItems.push(id); else coroplastItems.push(id);
+  } else {
+    d.innerHTML='<div class="field"><label>Accesorio</label><input type="text" id="extraNom_'+id+'" placeholder="Ej: Cinta, base..."></div><div class="field"><label>Costo ($)</label><input type="number" id="extraCosto_'+id+'" placeholder="0.00" min="0" step="0.01" inputmode="decimal"></div><button class="btn-remove" onclick="remover(\'extra\',\''+id+'\')">✕</button>';
+    extraItems.push(id);
+  }
+  document.getElementById(tipo+'List').appendChild(d);
+}
+
+function remover(tipo,id){
+  var el=document.getElementById(tipo+'_'+id); if(el) el.remove();
+  if(tipo==='foil') foilItems=foilItems.filter(function(x){return x!=id;});
+  if(tipo==='coroplast') coroplastItems=coroplastItems.filter(function(x){return x!=id;});
+  if(tipo==='extra') extraItems=extraItems.filter(function(x){return x!=id;});
+}
+
+function fmt(n){return '$'+n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+
+function calcular(){
+  var rows=[],subtotal=0;
+  var costoTipo=v('costoTipo');
+  if(costoTipo>0){rows.push(['Tipo de decoración ('+(s('tipoMontaje')||'montaje')+')',costoTipo]);subtotal+=costoTipo;}
+  var totalLatex=v('numColores')*v('costoPorColor');
+  if(totalLatex>0){rows.push(['Globos látex ('+Math.round(v('numColores'))+' colores)',totalLatex]);subtotal+=totalLatex;}
+  var total18=v('cant18')*v('costo18');
+  if(total18>0){rows.push(['Globos 18" (×'+Math.round(v('cant18'))+')',total18]);subtotal+=total18;}
+  foilItems.forEach(function(id){
+    var cant=parseFloat(document.getElementById('foilCant_'+id)&&document.getElementById('foilCant_'+id).value)||0;
+    var costo=parseFloat(document.getElementById('foilCosto_'+id)&&document.getElementById('foilCosto_'+id).value)||0;
+    var nom=(document.getElementById('foilNom_'+id)&&document.getElementById('foilNom_'+id).value)||'Foil';
+    var t=cant*costo; if(t>0){rows.push(['Foil: '+nom+' (×'+cant+')',t]);subtotal+=t;}
+  });
+  if(chk('togAb')){var c=v('costoAb');if(c>0){rows.push(['Abrillantador',c]);subtotal+=c;}}
+  if(chk('togTela')){var ct=v('costoTela');if(ct>0){rows.push(['Tela decorativa',ct]);subtotal+=ct;}}
+  if(chk('togCil')){var cant2=v('cantCil')||1,cc=v('costoCil'),tc=cant2*cc;if(tc>0){rows.push(['Cilindro para pastel (×'+cant2+')',tc]);subtotal+=tc;}}
+  if(chk('togLet')){var tl=s('tipoLetrero'),cl=v('costoLet');if(cl>0){rows.push(['Letrero '+tl,cl]);subtotal+=cl;}}
+  coroplastItems.forEach(function(id){
+    var cant=parseFloat(document.getElementById('coroplastCant_'+id)&&document.getElementById('coroplastCant_'+id).value)||0;
+    var costo=parseFloat(document.getElementById('coroplastCosto_'+id)&&document.getElementById('coroplastCosto_'+id).value)||0;
+    var nom=(document.getElementById('coroplastNom_'+id)&&document.getElementById('coroplastNom_'+id).value)||'Coroplast';
+    var t=cant*costo; if(t>0){rows.push(['Coroplast: '+nom+' (×'+cant+')',t]);subtotal+=t;}
+  });
+  extraItems.forEach(function(id){
+    var costo=parseFloat(document.getElementById('extraCosto_'+id)&&document.getElementById('extraCosto_'+id).value)||0;
+    var nom=(document.getElementById('extraNom_'+id)&&document.getElementById('extraNom_'+id).value)||'Extra';
+    if(costo>0){rows.push([nom,costo]);subtotal+=costo;}
+  });
+  var sal=v('salario');if(sal>0){rows.push(['Salario / mano de obra',sal]);subtotal+=sal;}
+  var gas=v('gasolina');if(gas>0){rows.push(['Gasolina / transporte',gas]);subtotal+=gas;}
+  var otros=v('otrosCostos');if(otros>0){rows.push(['Otros costos fijos',otros]);subtotal+=otros;}
+  var pct=v('pctGanancia'),ganancia=subtotal*(pct/100),total=subtotal+ganancia;
+
+  var cliente=s('nombreCliente'),fecha=s('fechaEvento'),evento=s('tipoEvento'),notas=s('notasEvento');
+  var ch='';
+  if(cliente) ch+='<div class="res-nombre">'+cliente+'</div>';
+  if(evento||fecha) ch+='<div class="res-meta">'+(evento||'')+(evento&&fecha?' · ':'')+fecha+'</div>';
+  if(notas) ch+='<div class="res-meta" style="font-style:italic">'+notas+'</div>';
+  document.getElementById('resCliente').innerHTML=ch;
+
+  var html='';
+  rows.forEach(function(r){html+='<div class="res-row"><span>'+r[0]+'</span><span>'+fmt(r[1])+'</span></div>';});
+  html+='<div class="res-divider"></div>';
+  html+='<div class="res-row"><span>Subtotal de costos</span><span>'+fmt(subtotal)+'</span></div>';
+  if(pct>0) html+='<div class="res-row"><span>Ganancia ('+pct+'%)</span><span>'+fmt(ganancia)+'</span></div>';
+  document.getElementById('resDesglose').innerHTML=html;
+  document.getElementById('resTotal').textContent=fmt(total);
+  document.getElementById('resumenDiv').style.display='block';
+  document.getElementById('resumenDiv').scrollIntoView({behavior:'smooth',block:'start'});
+
+  currentResult={rows:rows,subtotal:subtotal,ganancia:ganancia,pct:pct,total:total,
+    cliente:cliente,fecha:fecha,evento:evento,notas:notas,tipo:s('tipoMontaje')};
+}
+
+function guardar(){
+  if(!currentResult) return;
+  var id=Date.now();
+  var c=Object.assign({},currentResult,{id:id,savedAt:new Date().toLocaleDateString('es-MX')});
+  cotizaciones.unshift(c);
+  document.getElementById('badgeCount').textContent=cotizaciones.length;
+  try{localStorage.setItem('cotizaciones_globos',JSON.stringify(cotizaciones));}catch(e){}
+  alert('✅ ¡Cotización guardada!');
+}
+
+function renderHistorial(){
+  var el=document.getElementById('historialContent');
+  if(cotizaciones.length===0){
+    el.innerHTML='<div class="empty"><div class="empty-icon">📋</div><div>Aún no hay cotizaciones guardadas.</div><div style="margin-top:6px;font-size:13px">Crea una nueva y guárdala aquí.</div></div>';
+    return;
+  }
+  var html='';
+  cotizaciones.forEach(function(c){
+    html+='<div class="saved-item" id="item_'+c.id+'">';
+    html+='<div class="saved-top"><div><div class="saved-nombre">'+(c.cliente||'Sin nombre')+'</div>';
+    html+='<div class="saved-meta">'+(c.tipo||'')+(c.tipo&&c.fecha?' · ':'')+c.fecha+(c.evento?' · '+c.evento:'')+'</div>';
+    if(c.notas) html+='<div class="saved-meta" style="font-style:italic">'+c.notas+'</div>';
+    html+='<div class="saved-meta">Guardada: '+c.savedAt+'</div></div>';
+    html+='<div class="saved-total">'+fmt(c.total)+'</div></div>';
+    html+='<div class="saved-desglose">'+c.rows.map(function(r){return r[0]+': '+fmt(r[1]);}).join(' &nbsp;·&nbsp; ')+'</div>';
+    html+='<div class="saved-actions">';
+    html+='<button class="saved-btn" onclick="duplicar('+c.id+')">⧉ Duplicar</button>';
+    html+='<button class="saved-btn danger" onclick="eliminar('+c.id+')">🗑 Eliminar</button>';
+    html+='</div></div>';
+  });
+  el.innerHTML=html;
+}
+
+function duplicar(id){
+  var c=cotizaciones.find(function(x){return x.id===id;});
+  if(!c) return;
+  var nueva=Object.assign({},c,{id:Date.now(),savedAt:new Date().toLocaleDateString('es-MX'),cliente:(c.cliente?c.cliente+' (copia)':'Copia')});
+  cotizaciones.unshift(nueva);
+  document.getElementById('badgeCount').textContent=cotizaciones.length;
+  try{localStorage.setItem('cotizaciones_globos',JSON.stringify(cotizaciones));}catch(e){}
+  renderHistorial();
+}
+
+function eliminar(id){
+  if(!confirm('¿Eliminar esta cotización?')) return;
+  cotizaciones=cotizaciones.filter(function(x){return x.id!==id;});
+  document.getElementById('badgeCount').textContent=cotizaciones.length;
+  try{localStorage.setItem('cotizaciones_globos',JSON.stringify(cotizaciones));}catch(e){}
+  renderHistorial();
+}
+
+function resetear(){
+  document.querySelectorAll('input').forEach(function(i){if(i.type!=='checkbox')i.value='';else i.checked=false;});
+  document.querySelectorAll('select').forEach(function(s){s.selectedIndex=0;});
+  ['subAb','subTela','subCil','subLet'].forEach(function(id){document.getElementById(id).style.display='none';});
+  document.getElementById('foilList').innerHTML='';
+  document.getElementById('coroplastList').innerHTML='';
+  document.getElementById('extrasList').innerHTML='';
+  foilItems=[]; coroplastItems=[]; extraItems=[]; currentResult=null;
+  document.getElementById('resumenDiv').style.display='none';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+try{
+  var saved=localStorage.getItem('cotizaciones_globos');
+  if(saved){cotizaciones=JSON.parse(saved);document.getElementById('badgeCount').textContent=cotizaciones.length;}
+}catch(e){}
+</script>
+</body>
+</html>
